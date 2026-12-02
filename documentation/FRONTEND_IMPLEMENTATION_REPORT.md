@@ -217,12 +217,26 @@ The application follows modular component-driven development:
 - **Navigation Shell & Global Shortcut Integration:**
   - Enhanced `Navbar.tsx` and `DashboardLayout.tsx` with dedicated command search bar with macOS/Windows badge indicator (`⌘K`), mobile search action button, and search result selection handler in `App.tsx`.
 
+### Day 15 (2026-12-02)
+- **Dedicated Multi-Tenant Control Plane (`TenantsPage.tsx`):**
+  - Built standalone organization management page featuring KPI metrics (provisioned tenants, dedicated partition count, 100% isolation integrity, and allocated storage), search & tier/status filters, active isolation topology indicator, and partition storage bars.
+  - Supports instant context switching across organizations, partition status toggles (`active`/`inactive`), and synchronized Navbar updates.
+- **Tenant Partition Provisioning & Isolation Inspection Modals:**
+  - `CreateTenantModal.tsx`: Interactive organization provisioning workflow with live MongoDB namespace preview (`ledgerguard_tenant_<slug>`), data residency selection, isolation topology (`Schema Partition`, `Dedicated Database`, `Dedicated Cluster`), and ZK-SNARK circuit choice.
+  - `TenantDetailModal.tsx`: Deep partition inspector displaying KMS encryption key fingerprint (one-click copy), socket pool metrics, live cryptographic isolation boundary verification runner (`verifyIsolation`), and editable tenant metadata settings.
+- **Tenant Model & Service Expansion:**
+  - Enriched `Tenant` type in `types/index.ts` and `INITIAL_TENANTS` in `mockData.ts` with `region`, `isolationMode`, `zkCircuit`, `encryptionKeyId`, `storageUsedMb`, `storageQuotaMb`, `activeConnections`, and `primaryEmail`.
+  - Extended `tenant.service.ts` with `createTenant()`, `toggleTenantStatus()`, and `verifyIsolation()`.
+
 ---
 
 ## 3. Component Reference Guide
 
 | Component | Path | Description & Props |
 |:---|:---|:---|
+| `TenantsPage` | `src/pages/tenants/TenantsPage.tsx` | Multi-tenant control plane & isolation UI: `tenants`, `currentTenant`, `onTenantChange`, `onTenantsUpdated`. |
+| `CreateTenantModal` | `src/components/tenants/CreateTenantModal.tsx` | Tenant partition provisioning modal: `isOpen`, `onClose`, `onTenantCreated`. |
+| `TenantDetailModal` | `src/components/tenants/TenantDetailModal.tsx` | Partition inspection & metadata settings: `tenant`, `isOpen`, `onClose`, `isCurrentActive`, `onTenantUpdated`, `onSwitchToTenant`. |
 | `CommandPalette` | `src/components/common/CommandPalette.tsx` | Universal keyboard command palette: `isOpen`, `onClose`, `currentTenantId`, `onSelectResult`. |
 | `DateRangeFilter` | `src/components/common/DateRangeFilter.tsx` | Standardized date range selector: `value`, `onChange`, `align`. |
 | `SubscriptionsPage` | `src/pages/subscriptions/SubscriptionsPage.tsx` | Subscription management & proof quotas: `currentTenant`, `onPlanUpdated`. |

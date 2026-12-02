@@ -7,6 +7,16 @@ export interface Tenant {
   status: TenantStatus;
   plan: 'Starter' | 'Professional' | 'Enterprise';
   createdAt: string;
+  slug?: string;
+  region?: string;
+  isolationMode?: 'Dedicated Cluster' | 'Dedicated Database' | 'Schema Partition';
+  zkCircuit?: 'Groth16 (BN254)' | 'PLONK' | 'Halo2';
+  encryptionKeyId?: string;
+  storageUsedMb?: number;
+  storageQuotaMb?: number;
+  activeConnections?: number;
+  lastAuditAt?: string;
+  primaryEmail?: string;
 }
 
 export type InvoiceStatus = 'paid' | 'pending' | 'overdue' | 'draft';

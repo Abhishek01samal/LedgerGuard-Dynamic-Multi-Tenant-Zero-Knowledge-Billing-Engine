@@ -32,6 +32,7 @@ import { InvoicesPage } from './pages/invoices/InvoicesPage';
 import { CustomersPage } from './pages/customers/CustomersPage';
 import { TransactionsPage } from './pages/transactions/TransactionsPage';
 import { SubscriptionsPage } from './pages/subscriptions/SubscriptionsPage';
+import { TenantsPage } from './pages/tenants/TenantsPage';
 import { CreateInvoiceModal } from './components/invoices/CreateInvoiceModal';
 import { AddCustomerModal } from './components/customers/AddCustomerModal';
 import { CommandPalette } from './components/common/CommandPalette';
@@ -345,8 +346,28 @@ export function App() {
           currentTenant={currentTenant}
           onPlanUpdated={(newPlan) => {
             if (currentTenant) {
-              setCurrentTenant({ ...currentTenant, plan: newPlan });
+              const updated = { ...currentTenant, plan: newPlan };
+              setCurrentTenant(updated);
+              setTenants((prev) =>
+                prev.map((item) => (item.id === updated.id ? updated : item))
+              );
               tenantService.updateTenant(currentTenant.id, { plan: newPlan }).catch(() => {});
+            }
+          }}
+        />
+      ) : activeTab === 'tenants' ? (
+        <TenantsPage
+          tenants={tenants}
+          currentTenant={currentTenant}
+          onTenantChange={(t) => {
+            tenantService.setActiveTenant(t.id);
+            setCurrentTenant(t);
+            showToast(`Active organization switched to ${t.name}`, 'info');
+          }}
+          onTenantsUpdated={(nextTenants, updatedActive) => {
+            setTenants(nextTenants);
+            if (updatedActive) {
+              setCurrentTenant(updatedActive);
             }
           }}
         />
@@ -427,51 +448,7 @@ export function App() {
           </div>
 
           {/* Main Routed Content Based on Active Tab */}
-          {activeTab === 'tenants' ? (
-        /* Multi-Tenant Organizations View */
-        <Card
-          title="Multi-Tenant Partitioned Architecture"
-          subtitle="Isolated database storage and dedicated encryption configurations per tenant"
-        >
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {tenants.map((t) => (
-              <div
-                key={t.id}
-                className={`p-4 rounded-xl border transition-all ${
-                  t.id === currentTenant?.id
-                    ? 'border-slate-900 bg-slate-50/50 shadow-xs'
-                    : 'border-slate-200 bg-white hover:border-slate-300'
-                }`}
-              >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-900">{t.name}</h3>
-                    <p className="text-[11px] font-mono text-slate-500 mt-0.5">{t.databaseName}</p>
-                  </div>
-                  <Badge variant={t.status === 'active' ? 'success' : 'neutral'} size="sm">
-                    {t.status}
-                  </Badge>
-                </div>
-                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                  <span className="text-slate-500">Tier: <strong className="text-slate-700">{t.plan}</strong></span>
-                  <Button
-                    variant={t.id === currentTenant?.id ? 'secondary' : 'outline'}
-                    size="sm"
-                    disabled={t.id === currentTenant?.id}
-                    onClick={() => {
-                      tenantService.setActiveTenant(t.id);
-                      setCurrentTenant(t);
-                      showToast(`Switched active tenant to ${t.name}`, 'info');
-                    }}
-                  >
-                    {t.id === currentTenant?.id ? 'Current' : 'Switch'}
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-      ) : activeTab === 'security' ? (
+          {activeTab === 'security' ? (
         /* Security & ZK Architecture View */
         <div className="space-y-6">
           <Card
@@ -535,7 +512,7 @@ export function App() {
           <Card
             title="28-Day Development Milestone Log"
             subtitle="Live progress tracked on GitHub branch 'shraddha'"
-            action={<Badge variant="success">Day 14 Complete</Badge>}
+            action={<Badge variant="success">Day 15 Complete</Badge>}
           >
             <div className="space-y-3">
               <div className="flex items-start gap-3 p-3 rounded-lg bg-emerald-50/50 border border-emerald-200">
@@ -730,6 +707,20 @@ export function App() {
                   </div>
                   <p className="text-[11px] text-slate-600 mt-0.5">
                     Engineered global CommandPalette modal (Ctrl+K / Cmd+K) with cross-module search indexing (invoices, customers, ledger proofs, actions), keyboard arrow navigation, DateRangeFilter presets, and Navbar quick-search trigger.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 p-3 rounded-lg bg-emerald-50/50 border border-emerald-200">
+                <div className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 text-xs font-bold">
+                  ✓
+                </div>
+                <div>
+                  <div className="text-xs font-semibold text-slate-900">
+                    Day 15: Multi-Tenant Organization Controls & Partition Isolation UI (Dec 2, 2026)
+                  </div>
+                  <p className="text-[11px] text-slate-600 mt-0.5">
+                    Engineered dedicated TenantsPage control plane with isolation integrity indicators, partition storage meters, CreateTenantModal with dynamic MongoDB namespace preview, and TenantDetailModal with live boundary verification & metadata settings.
                   </p>
                 </div>
               </div>
