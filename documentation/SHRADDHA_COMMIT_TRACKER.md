@@ -25,8 +25,8 @@
 | **Day 12** | 2026-11-24 | Immutable Zero-Knowledge ledger page (`TransactionsPage.tsx`), settlement rail filter (Wire, ACH, Card, SEPA, USDC), cryptographic verification runner, settlement receipt dialog (`TransactionDetailModal.tsx`) with copyable proof commitment, and CSV ledger export. | `f25dcde` | Pushed to `origin/shraddha` | Pre-commit build verified (`tsc -b && vite build` built clean in 2.20s with 0 errors). |
 | **Day 13** | 2026-11-25 | Subscription tiers & proof quota page (`SubscriptionsPage.tsx`), monthly/annual billing cycle switcher (20% discount), live ZK proof quota progress meter, comprehensive capability matrix, and plan upgrade dialog (`PlanUpgradeModal.tsx`) with live proration calculations. | `20f90d9` | Pushed to `origin/shraddha` | Pre-commit build verified (`tsc -b && vite build` built clean in 1.66s with 0 errors). |
 | **Day 14** | 2026-11-26 | Universal command palette (`CommandPalette.tsx`) with `Ctrl+K` / `Cmd+K` global keyboard listener, cross-module search service (`search.service.ts`) aggregating invoices, customers, transactions, and actions, reusable date range filter (`DateRangeFilter.tsx`), and top navigation bar quick-search integration. | `25a5f48` | Pushed to `origin/shraddha` | Pre-commit build verified (`tsc -b && vite build` built clean in 1.32s with 0 errors). |
-| **Day 15** | 2026-12-02 | Multi-tenant organization control plane (`TenantsPage.tsx`) with active isolation indicator, storage utilization meters, partition provisioning dialog (`CreateTenantModal.tsx`), metadata & KMS boundary inspector (`TenantDetailModal.tsx`), and enhanced `tenant.service.ts` (`createTenant`, `toggleTenantStatus`, `verifyIsolation`). | `shraddha@day15` | Pushed to `origin/shraddha` | Pre-commit build verified (`tsc -b && vite build` built clean in 1.47s with 0 errors). |
-| Day 16 | - | *Scheduled: Central API service layer, mock adapter, error interceptors* | - | - | - |
+| **Day 15** | 2026-12-02 | Multi-tenant organization control plane (`TenantsPage.tsx`) with active isolation indicator, storage utilization meters, partition provisioning dialog (`CreateTenantModal.tsx`), metadata & KMS boundary inspector (`TenantDetailModal.tsx`), and enhanced `tenant.service.ts` (`createTenant`, `toggleTenantStatus`, `verifyIsolation`). | `842b573` | Pushed to `origin/shraddha` | Pre-commit build verified (`tsc -b && vite build` built clean in 1.47s with 0 errors). |
+| **Day 16** | 2026-12-03 | Central API service layer (`api.client.ts`) with JWT/`X-Tenant-ID` request interceptors, `ApiClientError` normalization, error interceptors, mock-to-live adapter switcher, `/health` probe, global React `ErrorBoundary.tsx`, and `tenant.service`/`invoice.service` integration. | `shraddha@day16` | Pushed to `origin/shraddha` | Pre-commit build verified (`tsc -b && vite build` built clean in 15.70s with 0 errors). |
 | Day 17 | - | *Scheduled: Auth guards, protected route wrappers, session handling* | - | - | - |
 | Day 18 | - | *Scheduled: Financial reports, revenue breakdowns, data export preview* | - | - | - |
 | Day 19 | - | *Scheduled: Zero-knowledge verification UI, privacy audit trail* | - | - | - |
@@ -43,6 +43,6 @@
 ---
 
 ## Contribution Summary
-- **Current Distinct Contribution Days:** 15 / 20
-- **Total Project Days Elapsed:** 15 / 28
+- **Current Distinct Contribution Days:** 16 / 20
+- **Total Project Days Elapsed:** 16 / 28
 - **Active Branch:** `shraddha`

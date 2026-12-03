@@ -37,6 +37,7 @@ import { CreateInvoiceModal } from './components/invoices/CreateInvoiceModal';
 import { AddCustomerModal } from './components/customers/AddCustomerModal';
 import { CommandPalette } from './components/common/CommandPalette';
 import { authService } from './services/auth.service';
+import { apiClient, type ApiRuntimeMode } from './services/api.client';
 import type { SearchResultItem } from './services/search.service';
 import type { Invoice, Tenant, Customer, Transaction, AuthSession } from './types';
 import type { BreadcrumbItem } from './components/layout/Breadcrumbs';
@@ -67,6 +68,17 @@ export function App() {
 
   // Command Palette & Global Search State
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+
+  // Unified API Client Mode State
+  const [apiMode, setApiMode] = useState<ApiRuntimeMode>(() => apiClient.getMode());
+
+  // Register global API Error Interceptor
+  useEffect(() => {
+    const unsubscribe = apiClient.addErrorInterceptor((error) => {
+      showToast(`[${error.code}] ${error.message}`, 'error');
+    });
+    return unsubscribe;
+  }, [showToast]);
 
   // Global Keyboard Listener for Ctrl+K / Cmd+K
   useEffect(() => {
@@ -512,7 +524,7 @@ export function App() {
           <Card
             title="28-Day Development Milestone Log"
             subtitle="Live progress tracked on GitHub branch 'shraddha'"
-            action={<Badge variant="success">Day 15 Complete</Badge>}
+            action={<Badge variant="success">Day 16 Complete</Badge>}
           >
             <div className="space-y-3">
               <div className="flex items-start gap-3 p-3 rounded-lg bg-emerald-50/50 border border-emerald-200">
@@ -724,6 +736,20 @@ export function App() {
                   </p>
                 </div>
               </div>
+
+              <div className="flex items-start gap-3 p-3 rounded-lg bg-emerald-50/50 border border-emerald-200">
+                <div className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 text-xs font-bold">
+                  ✓
+                </div>
+                <div>
+                  <div className="text-xs font-semibold text-slate-900">
+                    Day 16: Central API Service Layer, Mock Adapter & Error Interceptors (Dec 3, 2026)
+                  </div>
+                  <p className="text-[11px] text-slate-600 mt-0.5">
+                    Built unified apiClient with JWT and X-Tenant-ID request interceptors, normalized ApiClientError handling, mock-to-live transport mode switching, health checks, and global React ErrorBoundary protection.
+                  </p>
+                </div>
+              </div>
             </div>
           </Card>
         </div>
@@ -732,6 +758,11 @@ export function App() {
           <Card
             title="Backend Architecture Sync"
             subtitle="Status of contracts in FRONTEND_BACKEND_INTEGRATION.md"
+            action={
+              <Badge variant={apiMode === 'live' ? 'success' : 'zk'} size="sm">
+                {apiMode === 'live' ? 'Live REST' : 'Mock Adapter'}
+              </Badge>
+            }
           >
             <div className="space-y-3 text-xs">
               <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-200">
@@ -747,15 +778,45 @@ export function App() {
                   <Clock className="w-4 h-4 text-amber-500" />
                   <span className="font-medium text-slate-800">REST API Server</span>
                 </div>
-                <Badge variant="warning" size="sm">Pending Backend</Badge>
+                <Badge variant="warning" size="sm">
+                  {apiMode === 'live' ? 'Live Mode' : 'Mock Active'}
+                </Badge>
               </div>
 
               <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-200">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-indigo-600" />
-                  <span className="font-medium text-slate-800">Frontend Modular Layout</span>
+                  <span className="font-medium text-slate-800">API Client & Error Boundary</span>
                 </div>
                 <Badge variant="zk" size="sm">Active</Badge>
+              </div>
+
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextMode: ApiRuntimeMode = apiMode === 'mock' ? 'live' : 'mock';
+                    apiClient.setMode(nextMode);
+                    setApiMode(nextMode);
+                    showToast(
+                      `Switched API transport to ${nextMode === 'mock' ? 'Mock Adapter' : 'Live REST API'} mode.`,
+                      'info'
+                    );
+                  }}
+                  className="text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 underline-offset-2 hover:underline"
+                >
+                  Switch to {apiMode === 'mock' ? 'Live API' : 'Mock Mode'}
+                </button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={async () => {
+                    const res = await apiClient.checkBackendHealth();
+                    showToast(res.message, res.healthy ? 'success' : 'warning');
+                  }}
+                >
+                  Ping /health
+                </Button>
               </div>
             </div>
           </Card>

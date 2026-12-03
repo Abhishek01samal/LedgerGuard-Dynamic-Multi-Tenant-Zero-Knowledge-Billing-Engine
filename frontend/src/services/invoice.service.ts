@@ -1,5 +1,6 @@
 import type { Invoice, InvoiceStatus } from '../types';
 import { INITIAL_INVOICES } from './mockData';
+import { apiClient } from './api.client';
 
 // In-memory store for reactive client state during mock mode
 let invoicesStore: Invoice[] = [...INITIAL_INVOICES];
@@ -30,16 +31,18 @@ export const invoiceService = {
    * Easily replaceable with `axios.get('/api/v1/invoices')` once backend server is active.
    */
   async getInvoices(statusFilter?: InvoiceStatus | 'all', search?: string): Promise<Invoice[]> {
-    // Simulate brief network latency
-    await new Promise((resolve) => setTimeout(resolve, 150));
+    return apiClient.get<Invoice[]>('/invoices', undefined, async () => {
+      // Simulate brief network latency
+      await new Promise((resolve) => setTimeout(resolve, 150));
 
-    return invoicesStore.filter((inv) => {
-      const matchesStatus = !statusFilter || statusFilter === 'all' || inv.status === statusFilter;
-      const matchesSearch =
-        !search ||
-        inv.customerName.toLowerCase().includes(search.toLowerCase()) ||
-        inv.invoiceNumber.toLowerCase().includes(search.toLowerCase());
-      return matchesStatus && matchesSearch;
+      return invoicesStore.filter((inv) => {
+        const matchesStatus = !statusFilter || statusFilter === 'all' || inv.status === statusFilter;
+        const matchesSearch =
+          !search ||
+          inv.customerName.toLowerCase().includes(search.toLowerCase()) ||
+          inv.invoiceNumber.toLowerCase().includes(search.toLowerCase());
+        return matchesStatus && matchesSearch;
+      });
     });
   },
 

@@ -1,8 +1,10 @@
 import type { Tenant, TenantStatus } from '../types';
 import { INITIAL_TENANTS } from './mockData';
+import { apiClient } from './api.client';
 
 let tenantsStore: Tenant[] = [...INITIAL_TENANTS];
 let activeTenantId = INITIAL_TENANTS[0].id;
+apiClient.setActiveTenantContext(activeTenantId);
 
 export interface CreateTenantDTO {
   name: string;
@@ -46,8 +48,10 @@ function getQuotaForPlan(plan: Tenant['plan']): number {
 
 export const tenantService = {
   async getTenants(): Promise<Tenant[]> {
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    return [...tenantsStore];
+    return apiClient.get<Tenant[]>('/tenants', undefined, async () => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return [...tenantsStore];
+    });
   },
 
   async getActiveTenant(): Promise<Tenant> {
@@ -57,50 +61,57 @@ export const tenantService = {
 
   setActiveTenant(id: string): void {
     activeTenantId = id;
+    apiClient.setActiveTenantContext(id);
   },
 
   async updateTenant(id: string, updates: Partial<Tenant>): Promise<Tenant> {
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    const idx = tenantsStore.findIndex((t) => t.id === id);
-    if (idx !== -1) {
-      const nextQuota = updates.plan ? getQuotaForPlan(updates.plan) : tenantsStore[idx].storageQuotaMb;
-      tenantsStore[idx] = {
-        ...tenantsStore[idx],
-        ...updates,
-        storageQuotaMb: nextQuota,
-      };
-      return tenantsStore[idx];
-    }
-    throw new Error(`Tenant ${id} not found.`);
+    return apiClient.patch<Tenant>(`/tenants/${id}`, updates, undefined, async () => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      const idx = tenantsStore.findIndex((t) => t.id === id);
+      if (idx !== -1) {
+        const nextQuota = updates.plan
+          ? getQuotaForPlan(updates.plan)
+          : tenantsStore[idx].storageQuotaMb;
+        tenantsStore[idx] = {
+          ...tenantsStore[idx],
+          ...updates,
+          storageQuotaMb: nextQuota,
+        };
+        return tenantsStore[idx];
+      }
+      throw new Error(`Tenant ${id} not found.`);
+    });
   },
 
   async createTenant(dto: CreateTenantDTO): Promise<Tenant> {
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    const slug = buildTenantSlug(dto.name);
-    const shortId = Math.random().toString(16).slice(2, 6);
-    const regionCode = dto.region.split(' ')[0] || 'us-east-1';
+    return apiClient.post<Tenant>('/tenants', dto, undefined, async () => {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      const slug = buildTenantSlug(dto.name);
+      const shortId = Math.random().toString(16).slice(2, 6);
+      const regionCode = dto.region.split(' ')[0] || 'us-east-1';
 
-    const newTenant: Tenant = {
-      id: `tenant-${slug.slice(0, 10)}-${shortId}`,
-      name: dto.name.trim(),
-      slug,
-      databaseName: `ledgerguard_tenant_${slug}`,
-      status: 'active',
-      plan: dto.plan,
-      createdAt: new Date().toISOString().split('T')[0],
-      region: dto.region,
-      isolationMode: dto.isolationMode,
-      zkCircuit: dto.zkCircuit,
-      encryptionKeyId: `kms:aws:${regionCode}:key/${slug.slice(0, 4)}-${Math.random().toString(16).slice(2, 10)}`,
-      storageUsedMb: 12,
-      storageQuotaMb: getQuotaForPlan(dto.plan),
-      activeConnections: 4,
-      lastAuditAt: new Date().toISOString(),
-      primaryEmail: dto.primaryEmail.trim(),
-    };
+      const newTenant: Tenant = {
+        id: `tenant-${slug.slice(0, 10)}-${shortId}`,
+        name: dto.name.trim(),
+        slug,
+        databaseName: `ledgerguard_tenant_${slug}`,
+        status: 'active',
+        plan: dto.plan,
+        createdAt: new Date().toISOString().split('T')[0],
+        region: dto.region,
+        isolationMode: dto.isolationMode,
+        zkCircuit: dto.zkCircuit,
+        encryptionKeyId: `kms:aws:${regionCode}:key/${slug.slice(0, 4)}-${Math.random().toString(16).slice(2, 10)}`,
+        storageUsedMb: 12,
+        storageQuotaMb: getQuotaForPlan(dto.plan),
+        activeConnections: 4,
+        lastAuditAt: new Date().toISOString(),
+        primaryEmail: dto.primaryEmail.trim(),
+      };
 
-    tenantsStore = [newTenant, ...tenantsStore];
-    return newTenant;
+      tenantsStore = [newTenant, ...tenantsStore];
+      return newTenant;
+    });
   },
 
   async toggleTenantStatus(id: string): Promise<Tenant> {

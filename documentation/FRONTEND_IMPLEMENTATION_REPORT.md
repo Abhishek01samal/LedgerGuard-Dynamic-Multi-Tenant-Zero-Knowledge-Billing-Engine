@@ -228,12 +228,22 @@ The application follows modular component-driven development:
   - Enriched `Tenant` type in `types/index.ts` and `INITIAL_TENANTS` in `mockData.ts` with `region`, `isolationMode`, `zkCircuit`, `encryptionKeyId`, `storageUsedMb`, `storageQuotaMb`, `activeConnections`, and `primaryEmail`.
   - Extended `tenant.service.ts` with `createTenant()`, `toggleTenantStatus()`, and `verifyIsolation()`.
 
+### Day 16 (2026-12-03)
+- **Central API Service Layer (`api.client.ts`):**
+  - Implemented unified HTTP client (`ApiClient`) supporting seamless switching between **Mock Adapter** and **Live REST API** (`VITE_API_BASE_URL` / `http://localhost:4000/api/v1`) persisted in local storage.
+  - Built request interceptors automatically injecting `Authorization: Bearer <jwt>`, `X-Tenant-ID`, and `X-Request-ID` headers, alongside normalized `ApiClientError` handling, global error interceptor hooks, AbortController request timeouts, telemetry logging, and `/health` probing.
+- **React Error Boundary (`ErrorBoundary.tsx`):**
+  - Created global runtime UI error boundary in `components/common/ErrorBoundary.tsx` and wrapped the application root in `main.tsx` for resilient session recovery.
+- **Service Adapter Integration & Live Sync Controls:**
+  - Routed core operations in `tenant.service.ts` and `invoice.service.ts` through `apiClient` and added runtime transport mode toggling + `/health` check controls directly in `App.tsx`.
+
 ---
 
 ## 3. Component Reference Guide
 
 | Component | Path | Description & Props |
 |:---|:---|:---|
+| `ErrorBoundary` | `src/components/common/ErrorBoundary.tsx` | Global React error boundary with stack trace recovery: `children`, `fallbackTitle`. |
 | `TenantsPage` | `src/pages/tenants/TenantsPage.tsx` | Multi-tenant control plane & isolation UI: `tenants`, `currentTenant`, `onTenantChange`, `onTenantsUpdated`. |
 | `CreateTenantModal` | `src/components/tenants/CreateTenantModal.tsx` | Tenant partition provisioning modal: `isOpen`, `onClose`, `onTenantCreated`. |
 | `TenantDetailModal` | `src/components/tenants/TenantDetailModal.tsx` | Partition inspection & metadata settings: `tenant`, `isOpen`, `onClose`, `isCurrentActive`, `onTenantUpdated`, `onSwitchToTenant`. |
