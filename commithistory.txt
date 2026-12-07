@@ -1,0 +1,391 @@
+LEDGERGUARD - FRESH 11-DAY COMMIT CHART
+========================================
+
+Purpose
+-------
+This document rebuilds the LedgerGuard history plan as an 11-day series. Every
+file in the current codebase is assigned to exactly one day, with the reason it
+belongs in that commit, a verification step, and explicit git commands.
+
+This is a planning document only. Writing or editing this file does NOT create
+commits, stage files, or push anything. The commands below are recommendations
+for how the history could be built day by day, not commands that were run.
+
+What changed from the previous 10-day plan
+------------------------------------------
+1. The chart is now 11 days instead of 10.
+2. The old DAY 1 monorepo/tooling files were moved to DAY 10. DAY 1 is now the
+   browser-only demo foundation instead of repository scaffolding.
+3. The old DAY 2 auth slice was split: contracts/startup moved to DAY 2 and the
+   auth service/controller plus logging moved to DAY 3.
+4. The old DAY 3 ledger slice was split: transaction runtime and guard moved to
+   DAY 4; persistence, service, routes and tests moved to DAY 5.
+5. The old DAY 4 Redis/app files moved to DAY 2; its docs moved to DAY 4.
+6. The old DAY 5 analytics/usage slice was split into DAY 6 (analytics) and
+   DAY 7 (usage limits plus the frontend usage consumers).
+7. The old DAY 6 security slice moved to DAY 8; its logging module moved to
+   DAY 3 and its docs stay with the signing work in DAY 8.
+8. The old DAY 7 and DAY 8 frontend work was rebuilt into DAY 1 (shell/auth)
+   and DAY 9 (screens/charts), with receipt UI attached to DAY 8.
+9. The old DAY 9 evidence/test docs moved to DAY 11; the tests themselves are
+   now colocated with the feature days they verify.
+10. The old DAY 10 CI/Docker/deployment files moved to DAY 11; this history
+    document is now the final file of the chart.
+
+Safety rules applied to this document
+-------------------------------------
+1. This file contains file paths, commit messages, rationale, verification
+   steps, and explicit git add commands only.
+2. It does not contain environment file values, private keys, RSA PEM material,
+   tokens, cookies, connection strings with credentials, or tenant data dumps.
+3. Demo credentials are not repeated here; they are documented in README.md.
+4. Never stage with broad wildcards or all-files flags. Every day uses explicit
+   paths so backend/.env and backend/keys/*.pem cannot be staged accidentally.
+5. The repository .gitignore already excludes: .env, .env.* except .env.example,
+   *.pem, *.key, node_modules/, dist/, and coverage/.
+6. Before finishing, verify with `git status --short` and scan this file for
+   secret-like patterns.
+
+Excluded from the plan: node_modules/, dist/, coverage/, backend/.env,
+backend/keys/private.pem, backend/keys/public.pem, and other ignored artifacts.
+
+Chart summary
+-------------
+DAY 1  Browser demo foundation, auth context and app shell
+DAY 2  Server bootstrap, tenant database and request pipeline
+DAY 3  RS256 auth module and tenant audit logging
+DAY 4  Transaction runtime, locking and guard test support
+DAY 5  Ledger persistence, atomic writes and contract tests
+DAY 6  Analytics aggregation and cross-tenant isolation
+DAY 7  Usage limits and frontend usage consumers
+DAY 8  Request signatures, receipts and receipt UI
+DAY 9  Billing, ledger and analytics screens
+DAY 10 Monorepo tooling and workspace configuration
+DAY 11 Deployment, CI, evidence and this history chart
+
+
+DAY 1 - Browser demo foundation, auth context and app shell
+------------------------------------------------------------
+Suggested commit: feat(demo): bootstrap browser demo mode and app shell
+
+Files:
+- frontend/.env.example - Safe VITE_* template; VITE_USE_MOCK_DATA drives browser-only mode.
+- frontend/src/main.tsx - React root in StrictMode with the global stylesheet.
+- frontend/src/App.tsx - Providers composition: React Query, auth context, router and routes.
+- frontend/src/index.css - Tailwind layers, monochrome theme, drift glow and card/field/button utilities.
+- frontend/src/routes/AuthContext.tsx - Auth context holding user, ready flag and setters.
+- frontend/src/routes/AppRoutes.tsx - Login plus protected dashboard/billing/ledger/analytics routes and shell navigation.
+- frontend/src/hooks/useAuthExpiry.ts - Polls the current session every 60 seconds and logs out on 401.
+- frontend/src/services/api.ts - Credentialed Axios client, mock-mode default in development and API error helpers.
+- frontend/src/services/mock-data.ts - Seeded localStorage users/transactions with tenant isolation and fake receipts.
+- frontend/src/services/auth.service.ts - Login, logout and current-user calls with demo and real branches.
+- frontend/src/types/auth.types.ts - Browser auth user and failed-response types.
+- frontend/src/pages/Login.tsx - Sign-in form with demo credentials prefilled.
+
+Verification:
+  npm --prefix frontend run build
+  Confirm the app renders and logs in with no backend running.
+
+Suggested commands:
+  git add -- frontend/.env.example frontend/src/main.tsx frontend/src/App.tsx frontend/src/index.css frontend/src/routes/AuthContext.tsx frontend/src/routes/AppRoutes.tsx frontend/src/hooks/useAuthExpiry.ts frontend/src/services/api.ts frontend/src/services/mock-data.ts frontend/src/services/auth.service.ts frontend/src/types/auth.types.ts frontend/src/pages/Login.tsx
+  git commit -m "feat(demo): bootstrap browser demo mode and app shell"
+
+
+DAY 2 - Server bootstrap, tenant database and request pipeline
+--------------------------------------------------------------
+Suggested commit: feat(api): bootstrap Express pipeline with token-derived tenants
+
+Files:
+- shared/contracts/auth.contract.ts - Frozen auth user and login request DTO shapes.
+- shared/contracts/tenant.contract.ts - Frozen tenant context DTO shared by both apps.
+- backend/.env.example - Safe template for Mongo replica set, Redis, RS256 paths, issuer/audience and signature flag.
+- backend/keys/.gitkeep - Keeps the ignored RSA key directory present without adding key material.
+- backend/src/config/env.ts - Zod-validated environment with inline PEM priority and fail-fast key loading.
+- backend/src/config/security.config.ts - RS256/RSA-SHA256 constants, signature age, nonce TTL and rate-limit budgets.
+- backend/src/config/redis.ts - Lazy, non-blocking Redis client that never delays API startup.
+- backend/src/database/tenant.connection.ts - Cached per-tenant connections using sanitized tenant_ database names.
+- backend/src/middleware/error.middleware.ts - AppError, Zod error mapping and consistent 404/500 responses.
+- backend/src/middleware/auth.middleware.ts - Cookie-first Bearer verification; tenant identity read only from the token.
+- backend/src/middleware/request-id.middleware.ts - Validates or generates X-Request-ID and echoes it on responses.
+- backend/src/middleware/request-logging.middleware.ts - Structured request logs and fire-and-forget ledger audit events.
+- backend/src/services/redis.service.ts - Null-safe Redis get, SET NX EX and delete wrappers.
+- backend/src/app.ts - Helmet, CORS, rate limits, /health and public/protected route mounting.
+- backend/src/server.ts - Non-blocking Redis connect, guard registration and graceful shutdown.
+
+Verification:
+  npm run typecheck
+  npm run dev
+  Confirm /health returns success and the API starts with no Redis configured.
+
+Suggested commands:
+  git add -- shared/contracts/auth.contract.ts shared/contracts/tenant.contract.ts backend/.env.example backend/keys/.gitkeep backend/src/config/env.ts backend/src/config/security.config.ts backend/src/config/redis.ts backend/src/database/tenant.connection.ts backend/src/middleware/error.middleware.ts backend/src/middleware/auth.middleware.ts backend/src/middleware/request-id.middleware.ts backend/src/middleware/request-logging.middleware.ts backend/src/services/redis.service.ts backend/src/app.ts backend/src/server.ts
+  git commit -m "feat(api): bootstrap Express pipeline with token-derived tenants"
+
+
+DAY 3 - RS256 auth module and tenant audit logging
+---------------------------------------------------
+Suggested commit: feat(auth): issue RS256 sessions and record tenant audit events
+
+Files:
+- backend/src/modules/auth/auth.validation.ts - Login, role and strict verified-token claim schemas.
+- backend/src/modules/auth/auth.service.ts - Seeded users, timing-equalized bcrypt checks and RS256 sign/verify helpers.
+- backend/src/modules/auth/auth.controller.ts - Login/logout/me handlers with httpOnly cookie and auth audit events.
+- backend/src/modules/auth/auth.routes.ts - Public login/logout and authenticated /me routes.
+- backend/src/services/audit.service.ts - Redacting Winston logger plus tenant-scoped audit persistence and listing.
+- backend/src/modules/logging/logging.types.ts - Audit event type union, document and view shapes.
+- backend/src/modules/logging/logging.model.ts - Tenant-indexed audit_events schema.
+- backend/src/modules/logging/logging.service.ts - Re-exports the central audit helpers.
+- backend/src/modules/logging/logging.controller.ts - Returns audit events for the authenticated tenant only.
+- backend/src/modules/logging/logging.routes.ts - Mounts GET /events.
+- backend/src/tests/tenant-security.test.ts - Verifies body tenantId is ignored and tenants stay distinct.
+- backend/src/tests/security.test.ts - Verifies 401 gates, tampered JWTs, RS256 cookies and ignored query tenantId.
+- backend/src/tests/logging.test.ts - Verifies redaction masks secrets while preserving tenantId and amounts.
+
+Verification:
+  npm test -- --runTestsByPath src/tests/tenant-security.test.ts src/tests/security.test.ts src/tests/logging.test.ts
+  Confirm no password, cookie or token value appears in an audit record.
+
+Suggested commands:
+  git add -- backend/src/modules/auth/auth.validation.ts backend/src/modules/auth/auth.service.ts backend/src/modules/auth/auth.controller.ts backend/src/modules/auth/auth.routes.ts backend/src/services/audit.service.ts backend/src/modules/logging/logging.types.ts backend/src/modules/logging/logging.model.ts backend/src/modules/logging/logging.service.ts backend/src/modules/logging/logging.controller.ts backend/src/modules/logging/logging.routes.ts backend/src/tests/tenant-security.test.ts backend/src/tests/security.test.ts backend/src/tests/logging.test.ts
+  git commit -m "feat(auth): issue RS256 sessions and record tenant audit events"
+
+
+DAY 4 - Transaction runtime, locking and guard test support
+------------------------------------------------------------
+Suggested commit: feat(concurrency): add transaction runner with Redis lock fallback
+
+Files:
+- backend/src/modules/transactions/transaction.types.ts - Transaction statuses and session-bound work callback type.
+- backend/src/modules/transactions/transaction.service.ts - Majority/majority runInTransaction, transient retries and 11000 detection.
+- backend/src/modules/transactions/__tests__/transaction.service.test.ts - Commit, rollback, visibility and duplicate-key tests.
+- backend/src/services/lock.service.ts - SET NX PX lock with token compare-and-delete release and in-process fallback.
+- backend/src/services/idempotency.service.ts - Registers the Redis-backed guard for the ledger module.
+- backend/src/modules/ledger/ledger.guard.ts - In-memory per-key guard, guard port and injectable guard accessor.
+- backend/src/modules/ledger/ledger.errors.ts - Lock, processing, key-reuse, mismatch and validation error factories.
+- backend/src/modules/ledger/ledger.types.ts - Frozen ledger, entry, query, view and guard port types.
+- backend/src/modules/ledger/__tests__/ledger.guard.test.ts - Serialization, concurrency and release-on-throw tests.
+- backend/src/modules/ledger/test-support/test-env.ts - Test-only RSA keypair, issuer/audience and demo-fail overrides.
+- backend/src/modules/ledger/test-support/test-db.ts - Throwaway Mongo databases with skip helpers when MONGO_TEST_URI is unset.
+- backend/scripts/demo-ledger.sh - Curl walkthrough for replay, key reuse, races, isolation, rollback and auth guards.
+- docs/week2-demo-checklist.md - Seven review scenarios tied to the demo script.
+- docs/person1-ledger-engine.md - Module map, lock/index contract, error table and test commands.
+
+Verification:
+  npm test -- --runTestsByPath src/modules/transactions/__tests__/transaction.service.test.ts src/modules/ledger/__tests__/ledger.guard.test.ts
+  Confirm the guard falls back in-process when Redis is absent.
+
+Suggested commands:
+  git add -- backend/src/modules/transactions/transaction.types.ts backend/src/modules/transactions/transaction.service.ts backend/src/modules/transactions/__tests__/transaction.service.test.ts backend/src/services/lock.service.ts backend/src/services/idempotency.service.ts backend/src/modules/ledger/ledger.guard.ts backend/src/modules/ledger/ledger.errors.ts backend/src/modules/ledger/ledger.types.ts backend/src/modules/ledger/__tests__/ledger.guard.test.ts backend/src/modules/ledger/test-support/test-env.ts backend/src/modules/ledger/test-support/test-db.ts backend/scripts/demo-ledger.sh docs/week2-demo-checklist.md docs/person1-ledger-engine.md
+  git commit -m "feat(concurrency): add transaction runner with Redis lock fallback"
+
+
+DAY 5 - Ledger persistence, atomic writes and contract tests
+-------------------------------------------------------------
+Suggested commit: feat(ledger): persist idempotent atomic double-entry transactions
+
+Files:
+- backend/src/modules/ledger/ledger.model.ts - Tenant/event/transaction unique indexes for transactions and entries.
+- backend/src/modules/ledger/ledger.mapper.ts - Integer minor-unit mapping, stable SHA-256 payload hash and view sanitization.
+- backend/src/modules/ledger/ledger.validation.ts - Strict create/list/summary schemas with tenantId rejection and bounded dates.
+- backend/src/modules/ledger/ledger.service.ts - Atomic debit/credit writes, replay/retry, race handling and tenant-scoped reads.
+- backend/src/modules/ledger/ledger.controller.ts - Create/list/detail/summary handlers with replay header and lifecycle audits.
+- backend/src/modules/ledger/ledger.routes.ts - Injectable router for transaction and summary endpoints.
+- backend/src/modules/ledger/__tests__/ledger.validation.test.ts - Contract, injection and boundary validation tests.
+- backend/src/modules/ledger/__tests__/ledger.mapper.test.ts - Money precision, hash stability and view omission tests.
+- backend/src/modules/ledger/__tests__/ledger.service.create.test.ts - Atomicity, replay, 10-way races, retries and isolation tests.
+- backend/src/modules/ledger/__tests__/ledger.routes.http.test.ts - HTTP contract, pagination, filters and 401/404/409 tests.
+- backend/src/modules/ledger/__tests__/ledger.failures.test.ts - Imbalance, demo-account failure, rollback and no-leak tests.
+- backend/src/tests/billing.e2e.test.ts - Unauthenticated billing rejection and public health check.
+
+Verification:
+  npm --prefix backend run typecheck
+  npm --prefix backend test -- --runTestsByPath src/modules/ledger/__tests__
+  Confirm DB-backed suites skip cleanly without a replica-set MONGO_TEST_URI.
+
+Suggested commands:
+  git add -- backend/src/modules/ledger/ledger.model.ts backend/src/modules/ledger/ledger.mapper.ts backend/src/modules/ledger/ledger.validation.ts backend/src/modules/ledger/ledger.service.ts backend/src/modules/ledger/ledger.controller.ts backend/src/modules/ledger/ledger.routes.ts backend/src/modules/ledger/__tests__/ledger.validation.test.ts backend/src/modules/ledger/__tests__/ledger.mapper.test.ts backend/src/modules/ledger/__tests__/ledger.service.create.test.ts backend/src/modules/ledger/__tests__/ledger.routes.http.test.ts backend/src/modules/ledger/__tests__/ledger.failures.test.ts backend/src/tests/billing.e2e.test.ts
+  git commit -m "feat(ledger): persist idempotent atomic double-entry transactions"
+
+
+DAY 6 - Analytics aggregation and cross-tenant isolation
+---------------------------------------------------------
+Suggested commit: feat(analytics): add tenant-scoped reporting and isolation tests
+
+Files:
+- shared/contracts/analytics.contract.ts - Frozen summary, expenditure, usage and transaction-stat DTO shapes.
+- backend/src/modules/analytics/analytics.types.ts - Collection constants, periods, UTC ranges and API result types.
+- backend/src/modules/analytics/analytics.validation.ts - UTC date validation, 366-day bound and no tenantId input.
+- backend/src/modules/analytics/analytics.aggregation.ts - Pure tenant/range-scoped Mongo pipeline builders.
+- backend/src/modules/analytics/analytics.service.ts - Summary, expenditure, usage and stats with UTC zero-filled buckets.
+- backend/src/modules/analytics/analytics.controller.ts - Generic validated handler returning success envelopes.
+- backend/src/modules/analytics/analytics.routes.ts - Mounts summary/expenditure/usage/transactions with token-derived tenant.
+- backend/src/tests/aggregation.test.ts - Tenant/range scoping, completed-only and currency-filter tests.
+- backend/src/tests/analytics.test.ts - Defaults, inverted ranges and exclusive UTC end-date tests.
+- backend/src/tests/analytics-isolation.test.ts - Verifies company_B fixtures never leak into company_A summary.
+- backend/src/tests/fixtures/analytics-data.ts - Deterministic multi-tenant, multi-currency analytics fixtures.
+- docs/analytics-architecture.md - Ledger-as-source design, integer minor units and aggregation rules.
+- docs/analytics-api.md - Endpoint contracts with token-derived tenant and UTC reporting semantics.
+- docs/week-3-progress.md - Analytics implementation recap.
+
+Verification:
+  npm test -- --runTestsByPath src/tests/aggregation.test.ts src/tests/analytics.test.ts src/tests/analytics-isolation.test.ts
+  Confirm a supplied ?tenantId= is ignored by every analytics route.
+
+Suggested commands:
+  git add -- shared/contracts/analytics.contract.ts backend/src/modules/analytics/analytics.types.ts backend/src/modules/analytics/analytics.validation.ts backend/src/modules/analytics/analytics.aggregation.ts backend/src/modules/analytics/analytics.service.ts backend/src/modules/analytics/analytics.controller.ts backend/src/modules/analytics/analytics.routes.ts backend/src/tests/aggregation.test.ts backend/src/tests/analytics.test.ts backend/src/tests/analytics-isolation.test.ts backend/src/tests/fixtures/analytics-data.ts docs/analytics-architecture.md docs/analytics-api.md docs/week-3-progress.md
+  git commit -m "feat(analytics): add tenant-scoped reporting and isolation tests"
+
+
+DAY 7 - Usage limits and frontend usage consumers
+--------------------------------------------------
+Suggested commit: feat(usage): add monthly limits and remaining-balance views
+
+Files:
+- backend/src/services/usage-calculation.service.ts - UTC month range, clamped remaining and completed-ledger consumption.
+- backend/src/modules/usage/usage.types.ts - Period, document, view and snapshot types.
+- backend/src/modules/usage/usage.validation.ts - Currency/period query and positive-integer upsert schemas.
+- backend/src/modules/usage/usage.model.ts - Tenant/currency/period unique index on usage_limits.
+- backend/src/modules/usage/usage.service.ts - Lazy default limit, consumption calculation and atomic upsert.
+- backend/src/modules/usage/usage.controller.ts - Tenant-scoped get/set handlers with success envelopes.
+- backend/src/modules/usage/usage.routes.ts - Mounts GET and PUT /limits.
+- backend/src/tests/usage.test.ts - Remaining clamp, 2-decimal percentage and UTC boundary tests.
+- frontend/src/types/analytics.types.ts - Browser analytics, usage and limit DTO types.
+- frontend/src/services/analytics.service.ts - Analytics and limit fetches with mock-data branches.
+- frontend/src/hooks/useUsage.ts - React Query hook for the active currency's monthly limit.
+- frontend/src/components/analytics/UsageLimitCard.tsx - Monthly progress card with threshold styling.
+
+Verification:
+  npm test -- --runTestsByPath src/tests/usage.test.ts
+  Confirm one currency's completed transactions never affect another currency's limit.
+
+Suggested commands:
+  git add -- backend/src/services/usage-calculation.service.ts backend/src/modules/usage/usage.types.ts backend/src/modules/usage/usage.validation.ts backend/src/modules/usage/usage.model.ts backend/src/modules/usage/usage.service.ts backend/src/modules/usage/usage.controller.ts backend/src/modules/usage/usage.routes.ts backend/src/tests/usage.test.ts frontend/src/types/analytics.types.ts frontend/src/services/analytics.service.ts frontend/src/hooks/useUsage.ts frontend/src/components/analytics/UsageLimitCard.tsx
+  git commit -m "feat(usage): add monthly limits and remaining-balance views"
+
+
+DAY 8 - Request signatures, receipts and receipt UI
+----------------------------------------------------
+Suggested commit: feat(signatures): sign requests, reject replays and verify receipts
+
+Files:
+- backend/src/middleware/signature.middleware.ts - Optional RSA request signature check with timestamp/nonce headers.
+- backend/src/modules/security/security.types.ts - Canonical request, signature header and receipt types.
+- backend/src/modules/security/security.validation.ts - txn_-only receipt parameter schema.
+- backend/src/modules/security/signature.service.ts - Canonical signing, freshness, nonce consumption and receipt signing.
+- backend/src/modules/security/security.service.ts - Tenant-scoped receipt lookup, signing and self-verification.
+- backend/src/modules/security/security.controller.ts - Authenticated receipt handler returning valid:true.
+- backend/src/modules/security/security.routes.ts - Mounts GET /receipt/:transactionId.
+- backend/src/tests/signature.test.ts - Sign/verify, tamper, malformed blob, expiry and replay tests.
+- docs/security-documentation.md - Threat model, RS256 cookies, signed requests, receipts and redaction policy.
+- docs/week-4-progress.md - Week 4 issuer/audience, signing, audit and hardening recap.
+- frontend/src/services/ledger.service.ts - Ledger create/list/detail and receipt retrieval with mock branches.
+- frontend/src/components/billing/BillingConfirmation.tsx - Confirmation card with replay notice and truncated receipt signature.
+
+Verification:
+  npm test -- --runTestsByPath src/tests/signature.test.ts
+  Confirm a reused nonce and a tampered body are both rejected with 401.
+
+Suggested commands:
+  git add -- backend/src/middleware/signature.middleware.ts backend/src/modules/security/security.types.ts backend/src/modules/security/security.validation.ts backend/src/modules/security/signature.service.ts backend/src/modules/security/security.service.ts backend/src/modules/security/security.controller.ts backend/src/modules/security/security.routes.ts backend/src/tests/signature.test.ts docs/security-documentation.md docs/week-4-progress.md frontend/src/services/ledger.service.ts frontend/src/components/billing/BillingConfirmation.tsx
+  git commit -m "feat(signatures): sign requests, reject replays and verify receipts"
+
+
+DAY 9 - Billing, ledger and analytics screens
+----------------------------------------------
+Suggested commit: feat(ui): complete billing, ledger and analytics screens
+
+Files:
+- frontend/src/types/ledger.types.ts - Browser ledger status, currency, view and create-input types.
+- frontend/src/lib/money.ts - Minor-unit conversion and Intl number formatting with fallback.
+- frontend/src/lib/chart.ts - Chart.js registration and shared grayscale defaults.
+- frontend/src/pages/Dashboard.tsx - Month-to-date KPIs, usage card and quick links.
+- frontend/src/pages/Billing.tsx - Submission orchestration, receipt fetch, status and query invalidation.
+- frontend/src/pages/Ledger.tsx - Searchable, status-filterable transaction table with all UI states.
+- frontend/src/pages/Analytics.tsx - Filters, KPI cards, expenditure/usage charts and limit card.
+- frontend/src/hooks/useAnalytics.ts - React Query bundle for all analytics endpoints.
+- frontend/src/components/common/EmptyState.tsx - Reusable empty-result panel.
+- frontend/src/components/common/ErrorMessage.tsx - Compact alert-style error display.
+- frontend/src/components/common/LoadingSpinner.tsx - Animated monochrome loader with label.
+- frontend/src/components/analytics/AnalyticsFilters.tsx - Period buttons and from/to UTC date inputs.
+- frontend/src/components/analytics/AnalyticsSummary.tsx - Spend, count, success-rate and failure KPI cards.
+- frontend/src/components/analytics/ExpenditureChart.tsx - Line chart of completed expenditure.
+- frontend/src/components/analytics/UsageChart.tsx - Stacked bar chart of successful vs failed transactions.
+- frontend/src/components/analytics/TransactionStats.tsx - Doughnut chart and status-rate tiles.
+- frontend/src/components/billing/BillingForm.tsx - Amount/currency/accounts form with idempotency key refresh.
+- frontend/src/components/billing/TransactionStatus.tsx - Idle/pending/success/error status with retry guidance.
+
+Verification:
+  npm run build
+  Login, submit a bill, inspect the ledger, then open analytics in demo mode.
+
+Suggested commands:
+  git add -- frontend/src/types/ledger.types.ts frontend/src/lib/money.ts frontend/src/lib/chart.ts frontend/src/pages/Dashboard.tsx frontend/src/pages/Billing.tsx frontend/src/pages/Ledger.tsx frontend/src/pages/Analytics.tsx frontend/src/hooks/useAnalytics.ts frontend/src/components/common/EmptyState.tsx frontend/src/components/common/ErrorMessage.tsx frontend/src/components/common/LoadingSpinner.tsx frontend/src/components/analytics/AnalyticsFilters.tsx frontend/src/components/analytics/AnalyticsSummary.tsx frontend/src/components/analytics/ExpenditureChart.tsx frontend/src/components/analytics/UsageChart.tsx frontend/src/components/analytics/TransactionStats.tsx frontend/src/components/billing/BillingForm.tsx frontend/src/components/billing/TransactionStatus.tsx
+  git commit -m "feat(ui): complete billing, ledger and analytics screens"
+
+
+DAY 10 - Monorepo tooling and workspace configuration
+------------------------------------------------------
+Suggested commit: chore: scaffold monorepo tooling and workspace configuration
+
+Files:
+- README.md - Project overview, demo users, setup, API routes and security notes.
+- CONTRIBUTING.md - Branching, review and contribution conventions.
+- .gitignore - Blocks env variants, keys, dependencies, build and coverage output.
+- .dockerignore - Keeps dependencies, env files, .git and key material out of build contexts.
+- package.json - Root dev/test/typecheck/build scripts delegating to both workspaces.
+- package-lock.json - Minimal root v3 lock because dependencies live in workspaces.
+- scripts/dev.mjs - Starts both dev servers with inherited stdio and coordinated shutdown.
+- backend/package.json - API runtime, Jest, TypeScript, validation, Helmet and rate-limit dependencies.
+- backend/package-lock.json - Locked backend dependency tree.
+- backend/tsconfig.json - Strict ES2022/CommonJS config with noUnused and noUncheckedIndexedAccess.
+- backend/jest.config.js - ts-jest/node preset wired to the RSA test environment setup.
+- frontend/package.json - React, Vite, Tailwind, Chart.js, Query, Axios and router dependencies.
+- frontend/package-lock.json - Locked frontend dependency tree.
+- frontend/tsconfig.json - Strict bundler-mode React configuration.
+- frontend/tsconfig.node.json - Strict config scoped to Vite config files.
+- frontend/vite.config.ts - Dev server on 5173 with /api and /health proxy to 8000.
+- frontend/postcss.config.js - Tailwind and autoprefixer pipeline.
+- frontend/tailwind.config.js - Monochrome palette, fonts, shadows and fade-up/drift animations.
+- frontend/index.html - SPA shell with font links and themed body classes.
+- frontend/src/vite-env.d.ts - Vite client and VITE_* environment typings.
+
+Verification:
+  npm install
+  npm run typecheck
+  npm run build
+
+Suggested commands:
+  git add -- README.md CONTRIBUTING.md .gitignore .dockerignore package.json package-lock.json scripts/dev.mjs backend/package.json backend/package-lock.json backend/tsconfig.json backend/jest.config.js frontend/package.json frontend/package-lock.json frontend/tsconfig.json frontend/tsconfig.node.json frontend/vite.config.ts frontend/postcss.config.js frontend/tailwind.config.js frontend/index.html frontend/src/vite-env.d.ts
+  git commit -m "chore: scaffold monorepo tooling and workspace configuration"
+
+
+DAY 11 - Deployment, CI, evidence and this history chart
+---------------------------------------------------------
+Suggested commit: chore: add Docker, CI, deployment guide and 11-day history
+
+Files:
+- .github/workflows/ci.yml - Node 22 CI with cached installs, backend typecheck/test and frontend typecheck/build.
+- .github/workflows/deploy.yml - Manual/main-push workflow building both Docker images.
+- backend/Dockerfile - Two-stage Node 22 Alpine build and production runner on port 8000.
+- frontend/Dockerfile - Multi-stage Vite build served by nginx:alpine.
+- frontend/nginx.conf - Server block with try_files SPA fallback.
+- docker-compose.yml - Mongo 7 replica set, Redis 7 and persistent mongo_data volume.
+- docs/deployment-guide.md - Production checklist with host-managed secrets, CORS and HTTPS notes.
+- docs/api-contracts.md - Shared-contract pointers, ledger body and Idempotency-Key header rules.
+- docs/architecture.md - Request flow from browser through auth/tenant/lock/ledger/analytics to audit storage.
+- docs/testing-report.md - Test strategy, suite results and skipped-suite rationale.
+- docs/final-project-report.md - Four-week feature coverage summary.
+- docs/week2-person1-test-evidence.md - Demo transcript, test evidence and Mongo index proof.
+- commithistory.txt - This 11-day chart and safety record.
+
+Verification:
+  npm run typecheck
+  npm run build
+  npm test
+  git status --short
+  Confirm no .env, PEM, key, node_modules, dist or coverage file is staged.
+
+Suggested commands:
+  git add -- .github/workflows/ci.yml .github/workflows/deploy.yml backend/Dockerfile frontend/Dockerfile frontend/nginx.conf docker-compose.yml docs/deployment-guide.md docs/api-contracts.md docs/architecture.md docs/testing-report.md docs/final-project-report.md docs/week2-person1-test-evidence.md commithistory.txt
+  git commit -m "chore: add Docker, CI, deployment guide and 11-day history"
+ 
