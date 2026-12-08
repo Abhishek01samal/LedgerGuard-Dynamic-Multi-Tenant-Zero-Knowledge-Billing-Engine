@@ -49,7 +49,7 @@ export function Billing() {
   return (
     <div className="grid gap-8">
       <header>
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-neutral-400">Billing</p>
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-accent-dark/70">Billing</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">New transaction</h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-neutral-500">
           Redis coordinates concurrent retries. MongoDB unique indexes and transactions are the source of truth.
@@ -58,8 +58,8 @@ export function Billing() {
       <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
         <section className="card animate-fade-up p-6 sm:p-8">
           <div className="flex items-center gap-3">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-neutral-100 text-ink">
-              <Wallet size={18} strokeWidth={1.8} />
+            <span className="icon-tile h-10 w-10 bg-accent-soft text-accent-dark">
+              <Wallet size={19} strokeWidth={1.9} />
             </span>
             <div>
               <h2 className="text-base font-semibold tracking-tight text-ink">Billing details</h2>

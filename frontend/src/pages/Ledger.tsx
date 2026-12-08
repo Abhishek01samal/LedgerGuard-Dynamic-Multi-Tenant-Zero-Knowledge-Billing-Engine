@@ -20,7 +20,7 @@ export function Ledger() {
     <div className="grid gap-8">
       <header className="flex flex-wrap items-end justify-between gap-5">
         <div>
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-neutral-400">Ledger</p>
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.28em] text-accent-dark/70">Ledger</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">Transactions</h1>
         </div>
         <div className="flex w-full flex-wrap gap-3 sm:w-auto">
@@ -72,11 +72,11 @@ export function Ledger() {
                       <span
                         className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${
                           tx.status === 'COMPLETED'
-                            ? 'bg-neutral-100 text-ink'
-                            : 'border border-line bg-white text-neutral-500'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-rose-50 text-rose-700'
                         }`}
                       >
-                        <span className={`h-1.5 w-1.5 rounded-full ${tx.status === 'COMPLETED' ? 'bg-ink' : 'bg-neutral-400'}`} />
+                        <span className={`h-1.5 w-1.5 rounded-full ${tx.status === 'COMPLETED' ? 'bg-emerald-500' : 'bg-rose-500'}`} />
                         {tx.status}
                       </span>
                     </td>

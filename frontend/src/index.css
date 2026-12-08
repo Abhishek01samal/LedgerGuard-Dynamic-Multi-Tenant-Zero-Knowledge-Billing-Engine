@@ -1,0 +1,110 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@keyframes drift {
+  0% {
+    transform: translate3d(-1.5%, -1%, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(1.5%, 1%, 0) scale(1.06);
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: #f5f6fb;
+    color: #0b0b14;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: -25%;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(42% 36% at 14% 8%, rgba(99, 102, 241, 0.16), transparent 70%),
+      radial-gradient(38% 32% at 88% 2%, rgba(168, 85, 247, 0.12), transparent 70%),
+      radial-gradient(34% 30% at 82% 96%, rgba(56, 189, 248, 0.1), transparent 72%);
+    animation: drift 20s ease-in-out infinite alternate;
+  }
+
+  ::selection {
+    background: #4f46e5;
+    color: #ffffff;
+  }
+
+  input,
+  select,
+  textarea {
+    color-scheme: light;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: #d4d6e4;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #a5aac5;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-white/80 shadow-card backdrop-blur-md transition duration-300;
+  }
+
+  .card:hover {
+    @apply -translate-y-0.5 border-accent/20 shadow-card-hover;
+  }
+
+  .field {
+    @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink shadow-sm transition-all placeholder:text-neutral-400 focus:border-accent/50 focus:outline-none focus:ring-4 focus:ring-accent/10;
+  }
+
+  .button {
+    @apply transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 disabled:translate-y-0;
+  }
+
+  .gradient-text {
+    @apply bg-accent-gradient bg-clip-text text-transparent;
+  }
+
+  .icon-tile {
+    @apply grid place-items-center rounded-xl transition-colors;
+  }
+
+  .btn-primary {
+    @apply button rounded-xl bg-accent-gradient px-4 py-3 text-sm font-semibold text-white shadow-glow hover:brightness-110 disabled:opacity-60 disabled:shadow-none;
+  }
+
+  .pill {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium;
+  }
+}

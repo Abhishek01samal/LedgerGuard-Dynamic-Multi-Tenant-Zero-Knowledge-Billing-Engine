@@ -42,7 +42,7 @@ export function BillingForm({ eventId, submitting, onSubmit, onNewKey }: Props) 
           <button
             type="button"
             onClick={onNewKey}
-            className="button flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-white px-3 text-xs text-neutral-600 hover:border-black/25 hover:text-ink"
+            className="button flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-white px-3 text-xs text-neutral-600 hover:border-accent/30 hover:text-accent-dark"
           >
             <RefreshCw size={13} />
             New key
@@ -105,14 +105,10 @@ export function BillingForm({ eventId, submitting, onSubmit, onNewKey }: Props) 
           />
         </label>
       </div>
-      <button
-        type="submit"
-        disabled={submitting}
-        className="button mt-1 rounded-xl bg-ink px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-black disabled:opacity-60"
-      >
+      <button type="submit" disabled={submitting} className="btn-primary mt-1">
         {submitting ? 'Processing…' : 'Submit billing request'}
       </button>
-      <p className="rounded-xl bg-neutral-50 px-3.5 py-3 text-xs leading-relaxed text-neutral-500">
+      <p className="rounded-xl border border-accent/10 bg-accent-soft/50 px-3.5 py-3 text-xs leading-relaxed text-accent-dark/70">
         If the network times out after commit, retry with the same key. A new key would create a second charge.
       </p>
     </form>

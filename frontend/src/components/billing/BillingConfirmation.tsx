@@ -19,9 +19,9 @@ export function BillingConfirmation({
   ];
 
   return (
-    <div className="card animate-fade-up border-black/10 bg-neutral-50 p-5">
+    <div className="card animate-fade-up border-accent/15 bg-gradient-to-br from-accent-soft/70 to-white p-5">
       <div className="flex items-center gap-2.5">
-        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink text-white">
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-white shadow-sm">
           <Check size={14} strokeWidth={2.5} />
         </span>
         <p className="text-sm font-semibold text-ink">

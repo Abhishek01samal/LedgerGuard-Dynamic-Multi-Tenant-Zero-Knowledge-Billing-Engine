@@ -17,7 +17,7 @@ export function UsageChart({ data }: { data: UsageStatsData }) {
             {
               label: 'Completed',
               data: data.points.map((p) => p.successful),
-              backgroundColor: '#0a0a0a',
+              backgroundColor: '#6366f1',
               borderRadius: 5,
               borderSkipped: false,
               maxBarThickness: 28,
@@ -25,7 +25,7 @@ export function UsageChart({ data }: { data: UsageStatsData }) {
             {
               label: 'Failed',
               data: data.points.map((p) => p.failed),
-              backgroundColor: '#c9c9c9',
+              backgroundColor: '#fda4af',
               borderRadius: 5,
               borderSkipped: false,
               maxBarThickness: 28,

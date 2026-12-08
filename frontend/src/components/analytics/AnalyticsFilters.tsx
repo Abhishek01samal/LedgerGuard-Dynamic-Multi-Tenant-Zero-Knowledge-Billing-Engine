@@ -27,7 +27,9 @@ export function AnalyticsFilters({ period, from, to, onPeriod, onFrom, onTo }: P
               type="button"
               onClick={() => onPeriod(option.value)}
               className={`button rounded-lg px-3.5 py-1.5 text-xs font-medium ${
-                period === option.value ? 'bg-ink text-white shadow-sm' : 'text-neutral-500 hover:text-ink'
+                period === option.value
+                  ? 'bg-accent-gradient text-white shadow-glow'
+                  : 'text-neutral-500 hover:text-accent-dark'
               }`}
             >
               {option.label}
